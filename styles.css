@@ -73,11 +73,6 @@ a:hover { text-decoration-thickness: 2px; }
    does this with its own colors and fade. This is the plain version without it. */
 .words path:hover { stroke: var(--c); transition: none; }
 .words .tint { visibility: hidden; pointer-events: none; }
-/* pen.js masks the strokes into thin scratchy lines, which reach a little past the plain ones. */
-.scratchy:not(.drawing) .letters path { stroke-width: 22; }
-.scratchy .plain { opacity: 0; transition: opacity 0.9s; }
-.drawing .letters { mask: none; }
-.drawing .plain { opacity: 1; transition: none; }
 /* While the name is being written: lines are in color, then fade to white as they land. */
 .drawing path { stroke: var(--c); transition: none; }
 .drawing path.landed { stroke: var(--ink); transition: stroke 0.65s 0.05s; }

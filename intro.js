@@ -55,22 +55,12 @@
   const THIN = 7;         // line weight on the ribbon, in drawing units
   const THICK = 17;       // line weight of the finished letters
 
-  // The same stroke drawn from its other end. Handles the M, H, V and A commands the letters use.
+  // The same stroke drawn from its other end. The letters are all one M followed by C curves.
   function reversed(d) {
-    let x = 0;
-    let y = 0;
-    const steps = [];
-    for (const [, command, args] of d.matchAll(/([MHVA])([^MHVA]*)/g)) {
-      const n = args.trim().split(/[\s,]+/).map(Number);
-      const from = [x, y];
-      if (command === 'H') x = n[0];
-      else if (command === 'V') y = n[0];
-      else [x, y] = n.slice(-2);
-      if (command !== 'M') steps.push({ from, arc: command === 'A' && n });
-    }
-    return `M${x} ${y}` + steps.reverse().map(({ from, arc }) => (arc
-      ? `A${arc[0]} ${arc[1]} 0 ${arc[3]} ${1 - arc[4]} ${from[0]} ${from[1]}`
-      : `L${from[0]} ${from[1]}`)).join('');
+    const n = d.match(/-?[\d.]+/g).map(Number);
+    const points = [];
+    for (let i = 0; i < n.length; i += 2) points.unshift(`${n[i]} ${n[i + 1]}`);
+    return `M${points[0]}C${points.slice(1).join(' ')}`;
   }
 
   function planStrokes(mark) {
@@ -258,15 +248,15 @@
     3: { x: [240, 280], colors: ['#4fd6b4', '#a9abe0', '#ff70c8'] },   // d: ring into the stem
     18: { x: [878, 922], colors: ['#86bbe6', '#d3a2bd', '#ff8a3d'] }   // u: bowl into the stem
   };
-  // Where a stroke starts on top of a stem to its left, its upper edge is a hard line and its lower
-  // edge fades down into the stem: x of the stem, then y of the top, start and end of the fade.
+  // Where a stroke crosses a stem on its left, its upper edge is a hard line and its lower edge
+  // fades down into the stem: which stroke is the stem, then y of the top, start and end of the fade.
   const RUNS_DOWN = {
-    1: [9, -65, -45, -18],      // A
-    7: [468, -55, -46, -18],    // n
-    9: [9, -86, -66, -39],      // E
-    13: [307, -55, -46, -18],   // h
-    16: [575, -55, -46, -18],   // n
-    21: [979, -52, -43, -15]    // r
+    1: { stem: 0, y: [-50, -42, -15], length: 90 },   // A, only its left leg
+    7: { stem: 6, y: [-68, -44, -16] },               // n
+    9: { stem: 8, y: [-73, -64, -37] },               // E
+    13: { stem: 12, y: [-67.5, -44, -16] },             // h
+    16: { stem: 15, y: [-68, -44, -16] },             // n
+    21: { stem: 20, y: [-64, -41, -13] }              // r
   };
 
   function paintName(words) {
@@ -306,7 +296,8 @@
       svg.querySelector('.letters').prepend(layer);
       return [svg, layer];
     }));
-    [...words.querySelectorAll('.letters > path')].forEach((path, n) => {
+    const all = [...words.querySelectorAll('.letters > path')];
+    all.forEach((path, n) => {
       const svg = path.ownerSVGElement;
       const tint = path.cloneNode();
       tint.setAttribute('class', 'tint');
@@ -320,14 +311,15 @@
       layers.get(svg).append(tint);
       const tints = [tint];
       if (RUNS_DOWN[n]) {
-        const [x, top, from, to] = RUNS_DOWN[n];
+        const { stem, y: [top, from, to], length } = RUNS_DOWN[n];
         const color = path.style.getPropertyValue('--c');
-        const down = addGradient(svg, `down-${n}`, [[color, 1], [color, 0]]);
-        setLine(down, [0, 1], from, to);
-        const patch = tint.cloneNode();
-        patch.setAttribute('d', `M${x} ${top}V${to}`);
+        const down = addGradient(svg, `down-${n}`, [[color, 0], [color, 1], [color, 1], [color, 0]]);
+        [0, 0, (from - top) / (to - top), 1].forEach((offset, i) => down.children[i].setAttribute('offset', offset));
+        setLine(down, [0, 1], top, to);
+        const patch = all[stem].cloneNode();
+        patch.setAttribute('class', 'tint');
         patch.style.stroke = `url(#${down.id})`;
-        patch.style.strokeLinecap = 'butt';
+        if (length) patch.style.strokeDasharray = `${length} 9999`;
         layers.get(svg).append(patch);
         tints.push(patch);
       }
