@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#17181c">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Noter by Aiden Eichenour</title>
-  <meta name="description" content="Noter: Turns speech into notecards you can edit and export, for lectures and meetings where typing means you stop listening.">
+  <meta name="description" content="Noter: A notebook that writes down what people say and who said it, for lectures, meetings and research interviews.">
   <link rel="canonical" href="https://aideneichenour.com/noter.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Noter by Aiden Eichenour">
-  <meta property="og:description" content="Noter: Turns speech into notecards you can edit and export, for lectures and meetings where typing means you stop listening.">
+  <meta property="og:description" content="Noter: A notebook that writes down what people say and who said it, for lectures, meetings and research interviews.">
   <meta property="og:url" content="https://aideneichenour.com/noter.html">
   <meta property="og:image" content="https://aideneichenour.com/og-home.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -44,36 +44,43 @@
     <div class="case-head wrap">
       <h1>Noter</h1>
       <div class="case-line" aria-hidden="true"><svg><path d="M0 2H4000"/></svg></div>
-      <p>Turns speech into notecards you can edit and export, for lectures and meetings where typing means you stop listening.</p>
+      <p>A notebook that writes down what people say and who said it, for lectures, meetings and research interviews.</p>
       <dl class="facts">
         <div><dt>My role</dt><dd>Design and code</dd></div>
-        <div><dt>When</dt><dd>2025</dd></div>
-        <div><dt>Built with</dt><dd>JavaScript, Web Speech API, jsPDF, html2canvas</dd></div>
+        <div><dt>When</dt><dd>2025, redesigned in 2026</dd></div>
+        <div><dt>Built with</dt><dd>HTML, CSS, JavaScript, Web Speech API, ONNX Runtime</dd></div>
         <div><dt>Links</dt><dd><a href="https://aideneichenour.com/Noter/" class="btn">Open the app</a> <a href="https://github.com/aibreich/Noter">See it on GitHub</a></dd></div>
       </dl>
     </div>
-    <div class="case-hero wrap"><div class="case-panel"><img src="img/noter.png" alt="Noter, with recording controls, a live transcription panel and a notecards panel" width="797" height="655"></div></div>
+    <div class="case-hero wrap"><div class="case-panel"><img src="img/noter.png" alt="Noter: an interview written on lined notebook paper, with each speaker’s name in the margin, their words in their own ink color, and one answer highlighted" width="1800" height="1200"></div></div>
 
     <section class="case-section wrap">
-      <h2>Why notecards</h2>
+      <h2>Why a notebook</h2>
       <div class="case-body">
-<p>Most transcription tools hand you one long block of text. It’s a fine record and a poor set of notes. Noter starts a new card at each natural pause, so you end up with short pieces you can skim, fix or delete.</p>
+<p>The first version cut speech into notecards. That was a lot to ask of a transcript, and it didn’t suit everyone. What people need first is a clean record of what was said, so the redesign drops the cards and puts all its effort there.</p>
+<p>A lined page already has a place for everything: names and times in the margin, words on the lines, and a highlighter for the parts that matter. The lettering looks handwritten but stays easy to read.</p>
       </div>
     </section>
 
     <section class="case-section wrap">
       <h2>How it works</h2>
       <div class="case-body">
-<p>Press record and talk. Cards appear as you speak, and you can edit any of them without stopping. When you’re done, export the session as a PDF with timestamps and word counts.</p>
-<p>Nothing is stored after you close the tab unless you export it. Speech recognition is handled by your browser, and some browsers send audio to their own service to do that.</p>
+<p>Press start and talk. Words show up in pencil while the browser is still deciding what it heard, then turn to ink when they’re final. Any line can be fixed on the spot, even while recording.</p>
+<p>In a conversation, each voice gets a name and an ink color. Rename someone once and every line follows. When you’re done, copy the page or save it as text, a spreadsheet or a PDF.</p>
+<p>Pages are saved in the browser, and Noter never saves sound. The browser handles speech recognition, and some browsers send audio to their own service to do that.</p>
       </div>
     </section>
+
+    <figure class="case-figure wrap">
+      <div class="figure-two"><img src="img/noter-pencil.png" alt="Noter partway through an interview, with the newest words still in gray pencil" width="1200" height="840" loading="lazy"><img src="img/noter-names.png" alt="A menu for renaming a speaker or moving one line to someone else" width="1200" height="840" loading="lazy"></div>
+      <figcaption>New words arrive in pencil. If a voice gets the wrong name, one menu fixes it.</figcaption>
+    </figure>
 
     <section class="case-section wrap">
       <h2>The hard part</h2>
       <div class="case-body">
-<p>The speech API sends rough guesses while you talk and a final version when you pause. Only the final version should become a card, and recognition sometimes restarts in the middle of a sentence. Handling that took longer than the rest of the app.</p>
-<p>PDF export had its own problem: blank areas wherever a font hadn’t loaded yet. Waiting for fonts before capturing the page fixed it.</p>
+<p>Browsers can turn speech into text, but they don’t say who was speaking. Noter listens alongside the browser with a small voice model that runs on your own device, groups similar voices, and matches them to the words by time. On 14 short recordings of real conversations, it named the right person about nine times in ten. Quick replies and people talking over each other still trip it up, so every label is easy to change.</p>
+<p>Speech recognition also stops and restarts without warning. Noter holds on to whatever was half heard and picks up again, so those words stay on the page.</p>
       </div>
     </section>
 
