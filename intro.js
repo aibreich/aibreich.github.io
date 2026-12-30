@@ -1,17 +1,24 @@
 // Lines arc across the screen and bend into place.
-// Homepage: they become the name, once per visit. Project pages: one line becomes the rule under the title.
+// Homepage: they become the name, on every load, refresh and return. Project pages: one line becomes the rule under the title.
 // Skipped for anyone who prefers reduced motion. Any click, key, scroll or touch ends it early.
 (function () {
   const root = document.documentElement;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
 
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem('intro-seen') === '1';
-  } catch (e) { /* storage blocked: play it */ }
-  const deepLink = location.hash.length > 1;
+  // A link to a section (index.html#work) goes straight there. Refreshing or coming back always
+  // plays the intro from the top, wherever the page was scrolled to.
   const onHome = root.dataset.page === 'home';
-  if (onHome && !seen && !deepLink) root.classList.add('intro-on');
+  const visit = performance.getEntriesByType('navigation')[0];
+  const returning = !!visit && (visit.type === 'reload' || visit.type === 'back_forward');
+  if (onHome && (returning || location.hash.length < 2)) {
+    root.classList.add('intro-on');
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  if (onHome) {
+    // Leave without a saved scroll position, so the browser doesn't scroll past the name on return.
+    addEventListener('pagehide', () => { history.scrollRestoration = 'manual'; });
+    addEventListener('pageshow', () => { history.scrollRestoration = 'auto'; });
+  }
 
   // Extend a stroke backwards with a large arc that meets its first point at the same angle.
   function runway(path, radius, degrees, side) {
@@ -229,7 +236,6 @@
     const timer = setTimeout(finish, 3500); // in case the tab is in the background
     events.forEach((name) => addEventListener(name, finish, { passive: true }));
     requestAnimationFrame(draw);
-    try { sessionStorage.setItem('intro-seen', '1'); } catch (e) { /* fine */ }
   }
 
   // Painting the name: the mouse turns every stroke it crosses back to color. After a hold,
@@ -380,19 +386,25 @@
 
     if (root.classList.contains('intro-on')) {
       // Give the typeface a moment to load so nothing shifts mid-animation.
-      Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(playName);
-    }
-
-    const replay = document.querySelector('.replay');
-    if (replay) {
-      replay.hidden = false;
-      replay.addEventListener('click', () => {
-        if (document.querySelector('.wordmark.drawing')) return;
-        scrollTo({ top: 0, behavior: 'instant' });
-        root.classList.add('intro-on');
+      Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(() => {
+        if (returning) scrollTo({ top: 0, behavior: 'instant' });
         playName();
       });
     }
+
+    const playAgain = () => {
+      if (document.querySelector('.wordmark.drawing')) return;
+      scrollTo({ top: 0, behavior: 'instant' });
+      root.classList.add('intro-on');
+      playName();
+    };
+    const replay = document.querySelector('.replay');
+    if (replay) {
+      replay.hidden = false;
+      replay.addEventListener('click', playAgain);
+    }
+    // Back and Forward can bring the page back as it was left, without loading it again.
+    if (onHome) addEventListener('pageshow', (event) => { if (event.persisted) playAgain(); });
 
     const line = document.querySelector('.case-line');
     if (line) {
