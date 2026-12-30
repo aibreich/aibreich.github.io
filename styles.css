@@ -67,9 +67,12 @@ a:hover { text-decoration-thickness: 2px; }
 .wordmark { container-type: inline-size; }
 .words { --u: calc(100cqw / 1713); display: flex; justify-content: space-between; }
 .words svg { display: block; width: calc(var(--w) * var(--u)); height: calc(170 * var(--u)); overflow: visible; }
-.words path { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.7s; }
+.words path { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; transition: stroke 1.5s 8s; }
 .words circle { fill: var(--c); transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.words path:hover { stroke: var(--c); transition-duration: 0.1s; }
+/* Letters keep their color for 8 seconds, so you can paint the whole name. For a mouse, intro.js
+   does this with its own colors and fade. This is the plain version without it. */
+.words path:hover { stroke: var(--c); transition: none; }
+.words .tint { visibility: hidden; pointer-events: none; }
 /* While the name is being written: lines are in color, then fade to white as they land. */
 .drawing path { stroke: var(--c); transition: none; }
 .drawing path.landed { stroke: var(--ink); transition: stroke 0.65s 0.05s; }

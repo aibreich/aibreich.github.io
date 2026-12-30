@@ -55,22 +55,12 @@
   const THIN = 7;         // line weight on the ribbon, in drawing units
   const THICK = 17;       // line weight of the finished letters
 
-  // The same stroke drawn from its other end. Handles the M, H, V and A commands the letters use.
+  // The same stroke drawn from its other end. The letters are all one M followed by C curves.
   function reversed(d) {
-    let x = 0;
-    let y = 0;
-    const steps = [];
-    for (const [, command, args] of d.matchAll(/([MHVA])([^MHVA]*)/g)) {
-      const n = args.trim().split(/[\s,]+/).map(Number);
-      const from = [x, y];
-      if (command === 'H') x = n[0];
-      else if (command === 'V') y = n[0];
-      else [x, y] = n.slice(-2);
-      if (command !== 'M') steps.push({ from, arc: command === 'A' && n });
-    }
-    return `M${x} ${y}` + steps.reverse().map(({ from, arc }) => (arc
-      ? `A${arc[0]} ${arc[1]} 0 ${arc[3]} ${1 - arc[4]} ${from[0]} ${from[1]}`
-      : `L${from[0]} ${from[1]}`)).join('');
+    const n = d.match(/-?[\d.]+/g).map(Number);
+    const points = [];
+    for (let i = 0; i < n.length; i += 2) points.unshift(`${n[i]} ${n[i + 1]}`);
+    return `M${points[0]}C${points.slice(1).join(' ')}`;
   }
 
   function planStrokes(mark) {
@@ -83,7 +73,7 @@
     const smallest = Math.min(60, Math.max(24, W * 0.042)); // loop radius
     const strokes = [];
     const colorOf = (el) => el.style.getPropertyValue('--c');
-    const colors = [...new Set([...mark.querySelectorAll('path, circle')].map(colorOf))];
+    const colors = [...new Set([...mark.querySelectorAll('.letters > path, .letters > circle')].map(colorOf))];
 
     mark.querySelectorAll('svg').forEach((svg) => {
       const box = svg.getBoundingClientRect();
@@ -92,7 +82,7 @@
       const X = (px) => ((px - box.left) / unit + view.x).toFixed(1);
       const Y = (px) => ((px - box.top) / unit + view.y).toFixed(1);
 
-      svg.querySelectorAll('path').forEach((path) => {
+      svg.querySelectorAll('.letters > path').forEach((path) => {
         const original = path.getAttribute('d');
         const letter = path.getTotalLength();
         // Each color is one line. These three from below carry exactly half of the strokes.
@@ -242,7 +232,152 @@
     try { sessionStorage.setItem('intro-seen', '1'); } catch (e) { /* fine */ }
   }
 
+  // Painting the name: the mouse turns every stroke it crosses back to color. After a hold,
+  // white follows the route the mouse took, in the same direction, through each letter.
+  const HOLD_MS = 8000;
+  const BRUSH = 16;            // px above and below the pointer
+  const EDGE = 140;            // width of the soft edge of the white, in drawing units
+  const SLOWEST = 0.35;        // speed of the white, in drawing units per ms. It keeps the mouse's
+  const FASTEST = 1.1;         // pace within these limits, so a quick sweep is still visible.
+  const MAX_LAG = 2000;        // how far it may fall behind the mouse, in ms
+
+  function paintName(words) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const strokes = new Map();
+    const painted = new Set();
+    let last = null;           // last pointer position
+    let clock = 0;             // when the white passes that position, not counting the hold
+    let heading = { x: 1, y: 0 };
+    let under = new Set();     // strokes under the resting pointer
+    let running = false;
+
+    // White on one side, see-through on the other.
+    const addFade = (svg, id) => {
+      const gradient = document.createElementNS(NS, 'linearGradient');
+      gradient.id = id;
+      gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+      [1, 0].forEach((opacity, offset) => {
+        const stop = document.createElementNS(NS, 'stop');
+        stop.setAttribute('offset', offset);
+        stop.style.stopColor = 'var(--ink)';
+        stop.style.stopOpacity = opacity;
+        gradient.append(stop);
+      });
+      svg.prepend(gradient);
+      return gradient;
+    };
+    const setLine = (gradient, [dx, dy], from, to) => {
+      const ends = { x1: from * dx, y1: from * dy, x2: to * dx, y2: to * dy };
+      Object.entries(ends).forEach(([key, value]) => gradient.setAttribute(key, value.toFixed(1)));
+    };
+
+    // Behind each white stroke sits a copy in the color of the intro line that drew it.
+    // Painting makes the white see-through, and the fade brings it back from one side to the other.
+    const layers = new Map([...words.querySelectorAll('svg')].map((svg) => {
+      const layer = document.createElementNS(NS, 'g');
+      layer.setAttribute('class', 'tints');
+      svg.querySelector('.letters').prepend(layer);
+      return [svg, layer];
+    }));
+    [...words.querySelectorAll('.letters > path')].forEach((path, n) => {
+      const svg = path.ownerSVGElement;
+      const tint = path.cloneNode();
+      tint.setAttribute('class', 'tint');
+      tint.style.stroke = 'var(--c)';
+      layers.get(svg).append(tint);
+      const fade = addFade(svg, `fade-${n}`);
+      strokes.set(path, { path, svg, tint, fade });
+    });
+
+    const clear = (s) => {
+      s.path.style.stroke = '';
+      s.tint.style.visibility = '';
+      getComputedStyle(s.path).stroke; // apply it before the stylesheet's own fade is back on
+      s.path.style.transition = '';
+      painted.delete(s);
+    };
+
+    const paint = (s, x, y, at, speed) => {
+      const box = s.svg.getBoundingClientRect();
+      const view = s.svg.viewBox.baseVal;
+      const unit = box.width / view.width;
+      const b = s.path.getBBox();
+      const { x: dx, y: dy } = heading;
+      // Where the stroke starts and ends, measured along the direction of the mouse.
+      const corners = [b.x, b.x + b.width].flatMap((cx) => [b.y, b.y + b.height].map((cy) => cx * dx + cy * dy));
+      Object.assign(s, { dx, dy, at, speed,
+        start: Math.min(...corners) - 9,
+        end: Math.max(...corners) + 9,
+        crossed: ((x - box.left) / unit + view.x) * dx + ((y - box.top) / unit + view.y) * dy });
+      s.path.style.transition = 'none';
+      s.path.style.stroke = 'transparent';
+      s.tint.style.visibility = 'visible';
+      s.wiping = false;
+      painted.add(s);
+    };
+
+    const frame = (now) => {
+      const drawing = words.closest('.drawing');
+      painted.forEach((s) => {
+        if (drawing) { clear(s); return; }
+        if (last && under.has(s)) s.at = Math.max(s.at, now); // keep the color under a resting pointer
+        const front = s.crossed + s.speed * (now - s.at - HOLD_MS) + EDGE / 2;
+        if (front <= s.start) return;
+        if (front - EDGE >= s.end) { clear(s); return; }
+        setLine(s.fade, [s.dx, s.dy], front - EDGE, front);
+        if (!s.wiping) s.path.style.stroke = `url(#${s.fade.id})`;
+        s.wiping = true;
+      });
+      running = painted.size > 0;
+      if (running) requestAnimationFrame(frame);
+    };
+
+    words.addEventListener('pointerleave', () => { last = null; });
+    words.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || words.closest('.drawing')) return;
+      const { clientX: x, clientY: y } = event;
+      const now = performance.now();
+      const from = last || { x, y };
+      const before = last ? clock : now;
+      last = { x, y };
+
+      const svg = words.querySelector('svg');
+      const unit = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      const moved = Math.hypot(x - from.x, y - from.y);
+      const distance = moved / unit;
+      clock = Math.min(now + MAX_LAG, Math.max(now, before + distance / FASTEST));
+      const speed = Math.min(FASTEST, Math.max(SLOWEST, distance / Math.max(1, clock - before)));
+      if (moved) {
+        // Smooth out small wobbles, but turn at once when the mouse turns back.
+        const step = { x: (x - from.x) / moved, y: (y - from.y) / moved };
+        const turn = step.x * heading.x + step.y * heading.y < 0 ? 1 : Math.min(1, distance / 60);
+        const mix = { x: heading.x + (step.x - heading.x) * turn, y: heading.y + (step.y - heading.y) * turn };
+        const size = Math.hypot(mix.x, mix.y);
+        heading = { x: mix.x / size, y: mix.y / size };
+      }
+
+      // A quick sweep can jump over letters between two mouse events, so check the line between them.
+      const steps = Math.max(1, Math.ceil(moved / 4));
+      for (let i = 1; i <= steps; i++) {
+        const px = from.x + (x - from.x) * i / steps;
+        const py = from.y + (y - from.y) * i / steps;
+        under = new Set();
+        for (const dy of [-BRUSH, 0, BRUSH]) {
+          document.elementsFromPoint(px, py + dy).forEach((el) => { if (strokes.has(el)) under.add(strokes.get(el)); });
+        }
+        under.forEach((s) => paint(s, px, py, before + (clock - before) * i / steps, speed));
+      }
+      if (painted.size && !running) {
+        running = true;
+        requestAnimationFrame(frame);
+      }
+    });
+  }
+
   addEventListener('DOMContentLoaded', () => {
+    const words = document.querySelector('.words');
+    if (words) paintName(words);
+
     if (root.classList.contains('intro-on')) {
       // Give the typeface a moment to load so nothing shifts mid-animation.
       Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(playName);
