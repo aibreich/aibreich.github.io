@@ -242,37 +242,7 @@
     try { sessionStorage.setItem('intro-seen', '1'); } catch (e) { /* fine */ }
   }
 
-  // Painting the name: a quick sweep can jump over letters between two mouse events,
-  // so color every stroke on the line between them. The stylesheet fades them back.
-  const BRUSH = 16; // px above and below the pointer
-  function paintName(words) {
-    let last = null;
-    words.addEventListener('pointerleave', () => { last = null; });
-    words.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      const { clientX: x, clientY: y } = event;
-      const from = last || { x, y };
-      last = { x, y };
-      const steps = Math.ceil(Math.hypot(x - from.x, y - from.y) / 4);
-      const hit = new Set();
-      for (let i = 1; i <= steps; i++) {
-        const px = from.x + (x - from.x) * i / steps;
-        const py = from.y + (y - from.y) * i / steps;
-        // The brush is a little taller than the pointer, and reaches strokes under other strokes.
-        for (const dy of [-BRUSH, 0, BRUSH]) {
-          document.elementsFromPoint(px, py + dy).forEach((el) => { if (el.matches('.words path')) hit.add(el); });
-        }
-      }
-      hit.forEach((el) => el.classList.add('brushed'));
-      hit.forEach((el) => getComputedStyle(el).stroke); // apply the color before the fade starts
-      hit.forEach((el) => el.classList.remove('brushed'));
-    });
-  }
-
   addEventListener('DOMContentLoaded', () => {
-    const words = document.querySelector('.words');
-    if (words) paintName(words);
-
     if (root.classList.contains('intro-on')) {
       // Give the typeface a moment to load so nothing shifts mid-animation.
       Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(playName);

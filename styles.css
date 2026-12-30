@@ -67,10 +67,12 @@ a:hover { text-decoration-thickness: 2px; }
 .wordmark { container-type: inline-size; }
 .words { --u: calc(100cqw / 1713); display: flex; justify-content: space-between; }
 .words svg { display: block; width: calc(var(--w) * var(--u)); height: calc(170 * var(--u)); overflow: visible; }
-.words path { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; transition: stroke 1.5s 8s; }
-.words circle { fill: var(--c); transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
-/* Letters keep their color for 8 seconds after the pointer leaves, so you can paint the whole name. */
-.words path:hover, .words path.brushed { stroke: var(--c); transition: none; }
+.words { stroke: var(--ink); }
+.words path { fill: none; stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
+.words circle { fill: var(--c); stroke: none; transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* paint.js strokes the letters with a gradient. Its stops take on color near the pointer, then fade back. */
+.words stop { stop-color: var(--ink); transition: stop-color 1.5s; }
+.words stop.painted { stop-color: color-mix(in srgb, var(--c) var(--amount), var(--ink)); transition-duration: 0.35s; }
 /* While the name is being written: lines are in color, then fade to white as they land. */
 .drawing path { stroke: var(--c); transition: none; }
 .drawing path.landed { stroke: var(--ink); transition: stroke 0.65s 0.05s; }
