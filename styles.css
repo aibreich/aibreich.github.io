@@ -69,8 +69,10 @@ a:hover { text-decoration-thickness: 2px; }
 .words svg { display: block; width: calc(var(--w) * var(--u)); height: calc(170 * var(--u)); overflow: visible; }
 .words path { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; transition: stroke 1.5s 8s; }
 .words circle { fill: var(--c); transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
-/* Letters keep their color for 8 seconds after the pointer leaves, so you can paint the whole name. */
-.words path:hover, .words path.brushed { stroke: var(--c); transition: none; }
+/* Letters keep their color for 8 seconds, so you can paint the whole name. For a mouse, intro.js
+   does this and fades them along the mouse's path. This is the plain version without it.
+   --c is a stroke's color in the intro. --p is its painted color, where the two differ. */
+.words path:hover { stroke: var(--p, var(--c)); transition: none; }
 /* Where two colors meet in a letter, blur one into the other. The filter keeps the outline sharp. */
 .wordmark:not(.drawing) .painted .letters { filter: url(#soften); }
 /* While the name is being written: lines are in color, then fade to white as they land. */
