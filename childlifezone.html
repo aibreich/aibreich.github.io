@@ -1,283 +1,105 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="project" style="--accent:#ff6b78">
 <head>
-<meta charset="UTF-8" />
-  <!-- Favicon & App Icons -->
-  <link rel="icon" href="favicon.ico" sizes="any" />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="favicon-180.png" />
-  <link rel="manifest" href="site.webmanifest" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- Security Headers (meta equivalents) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://framerusercontent.com https://mir-s3-cdn-cf.behance.net https://a5.behance.net https://pps.services.adobe.com; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
-  <meta http-equiv="X-Frame-Options" content="SAMEORIGIN" />
-  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <!-- SEO: Primary -->
-  <meta name="description" content="An interactive landing page for Riley Children's Hospital's Child Life Zone program. Featured a QR code system linking six sections, achieving a 90% positive feedback rating and 2-minute faster resource access." />
-  <meta name="author" content="Aiden Eichenour" />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://aideneichenour.com/childlifezone.html" />
-
-  <!-- SEO: Open Graph (LinkedIn, Facebook, iMessage) -->
-  <meta property="og:type" content="article" />
-  <meta property="og:title" content="Child Life Zone — UX Case Study | Aiden Eichenour" />
-  <meta property="og:description" content="An interactive landing page for Riley Children's Hospital's Child Life Zone program. Featured a QR code system linking six sections, achieving a 90% positive feedback rating and 2-minute faster resource access." />
-  <meta property="og:url" content="https://aideneichenour.com/childlifezone.html" />
-  <meta property="og:image" content="https://framerusercontent.com/images/uQpjXb5BjchDjdWugMr3MWVivE.png" />
-  <meta property="og:site_name" content="Aiden Eichenour Portfolio" />
-
-  <!-- SEO: Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Child Life Zone — UX Case Study | Aiden Eichenour" />
-  <meta name="twitter:description" content="An interactive landing page for Riley Children's Hospital's Child Life Zone program. Featured a QR code system linking six sections, achieving a 90% positive feedback rating and 2-minute faster resource access." />
-  <meta name="twitter:image" content="https://framerusercontent.com/images/uQpjXb5BjchDjdWugMr3MWVivE.png" />
-  <meta name="twitter:creator" content="@aideneichenour" />
-  <!-- SEO: JSON-LD Structured Data -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "Child Life Zone — UX Case Study | Aiden Eichenour",
-    "description": "An interactive landing page for Riley Children's Hospital's Child Life Zone program. Featured a QR code system linking six sections, achieving a 90% positive feedback rating and 2-minute faster resource access.",
-    "url": "https://aideneichenour.com/childlifezone.html",
-    "author": {
-      "@type": "Person",
-      "name": "Aiden Eichenour",
-      "url": "https://aideneichenour.com"
-    },
-    "publisher": {
-      "@type": "Person",
-      "name": "Aiden Eichenour"
-    },
-    "image": "https://framerusercontent.com/images/uQpjXb5BjchDjdWugMr3MWVivE.png"
-  }
-  </script>
-<title>Child Life Zone — Project · Aiden Eichenour</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="shared.css" />
-<style>
-  .cs-step-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin: 24px 0; }
-  .cs-step-list li { display: flex; align-items: flex-start; gap: 16px; font-size: 16px; color: var(--muted); line-height: 1.65; }
-  .cs-step-list li::before { content: attr(data-n); font-family: var(--font-display); font-weight: 800; font-size: 13px; color: var(--accent); background: rgba(91,140,255,0.1); border: 1px solid rgba(91,140,255,0.2); border-radius: 6px; padding: 3px 10px; margin-top: 1px; flex-shrink: 0; }
-  .cs-step-list li strong { color: var(--text); }
-
-  .cs-github-link {
-    display: inline-flex; align-items: center; gap: 10px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 12px; padding: 16px 24px;
-    text-decoration: none; color: var(--text);
-    font-size: 15px; font-weight: 500;
-    transition: border-color 0.2s, transform 0.2s;
-    margin-top: 16px;
-  }
-  .cs-github-link:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .cs-github-link svg { color: var(--accent); flex-shrink: 0; }
-  .cs-github-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 2px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#17181c">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Child Life Zone by Aiden Eichenour</title>
+  <meta name="description" content="A web page and QR brochure for the Child Life Zone at Riley Children’s Hospital, designed and built by Aiden Eichenour and team.">
+  <link rel="canonical" href="https://aideneichenour.com/childlifezone.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Child Life Zone by Aiden Eichenour">
+  <meta property="og:description" content="A web page and QR brochure for the Child Life Zone at Riley Children’s Hospital, designed and built by Aiden Eichenour and team.">
+  <meta property="og:url" content="https://aideneichenour.com/childlifezone.html">
+  <meta property="og:image" content="https://aideneichenour.com/og-home.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="intro.js"></script>
 </head>
 <body>
-<a href="#main-content" class="skip-link">Skip to main content</a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head wrap">
+    <a class="site-name" href="index.html">Aiden Eichenour</a>
+    <nav aria-label="Main">
+      <ul class="site-nav">
+        <li><a href="index.html#work">Work</a></li>
+        <li><a href="index.html#experience">Experience</a></li>
+        <li><a href="index.html#about">About</a></li>
+        <li><a href="Eichenour_Aiden_Resume.pdf">Resume</a></li>
+      </ul>
+    </nav>
+  </header>
 
-<div class="cursor" id="cursor"></div>
-<div class="cursor-ring" id="cursorRing"></div>
-
-<nav aria-label="Main navigation">
-  <a href="index.html" class="nav-logo" aria-label="Aiden Eichenour — home">AE.</a>
-  <ul class="nav-links">
-    <li><a href="index.html#projects">Work</a></li>
-    <li><a href="index.html#about">About</a></li>
-    <li><a href="index.html#process">Process</a></li>
-    <li><a href="index.html#contact" class="nav-cta">Let's Talk</a></li>
-  </ul>
-  <button type="button" class="nav-hamburger" id="nav-hamburger" aria-expanded="false" aria-controls="nav-drawer" aria-label="Open navigation menu">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
-
-<nav class="nav-drawer" id="nav-drawer" aria-label="Mobile navigation">
-  <a href="index.html#projects">Work</a>
-  <a href="index.html#about">About</a>
-  <a href="index.html#process">Process</a>
-  <a href="index.html#contact">Let's Talk</a>
-</nav>
-
-<!-- Hero -->
-<main id="main-content">
-<div class="cs-hero">
-  <div class="cs-hero-bg"></div>
-  <div class="cs-hero-blob" style="background: radial-gradient(ellipse at center, rgba(91,255,178,0.1) 0%, transparent 68%);"></div>
-  <div class="cs-hero-content">
-    <a href="index.html" class="cs-back">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Back to Work
-    </a>
-    <p class="cs-eyebrow">Team Project · Web Development · Healthcare</p>
-    <h1 class="cs-title">Child Life Zone</h1>
-    <p class="cs-subtitle">A team project creating a digital environment for Riley Children's Hospital — building an interactive landing page with a QR code system linking six program sections, resulting in a 90% positive feedback rating and patients averaging 2 minutes faster access to resources.</p>
-    <div class="cs-meta-row">
-      <div class="cs-meta-item"><span class="cs-meta-label">Type</span><span class="cs-meta-value">Team Project</span></div>
-      <div class="cs-meta-item"><span class="cs-meta-label">Client</span><span class="cs-meta-value">Riley Children's Hospital</span></div>
-      <div class="cs-meta-item"><span class="cs-meta-label">Role</span><span class="cs-meta-value">Web Developer & Designer</span></div>
-      <div class="cs-meta-item"><span class="cs-meta-label">Stack</span><span class="cs-meta-value">HTML · CSS · JavaScript</span></div>
+  <main id="main">
+    <div class="case-head wrap">
+      <h1>Child Life Zone</h1>
+      <div class="case-line" aria-hidden="true"><svg><path d="M0 2H4000"/></svg></div>
+      <p>A web page and QR code brochure for a program at Riley Children’s Hospital that gives patients games, science activities and a place to be a kid.</p>
+      <dl class="facts">
+        <div><dt>My role</dt><dd>Web developer and designer</dd></div>
+        <div><dt>Team</dt><dd>Team project</dd></div>
+        <div><dt>When</dt><dd>2023</dd></div>
+        <div><dt>Built with</dt><dd>HTML, SCSS, JavaScript</dd></div>
+        <div><dt>Links</dt><dd><a class="btn" href="https://aideneichenour.com/CLZ/">Open the site</a> <a href="https://github.com/aibreich/CLZ">See it on GitHub</a></dd></div>
+      </dl>
     </div>
-  </div>
-</div>
+    <div class="case-hero wrap"><div class="case-panel shot-clz"><img src="img/childlifezone.png" alt="The Child Life Zone page on a desktop, tablet and phone" width="1127" height="733"></div></div>
 
-<!-- Hero image -->
-<div style="background:var(--surface); border-bottom:1px solid var(--border);">
-  <div style="max-width:1100px; margin:0 auto; padding:0 64px;">
-    <img
-      src="https://framerusercontent.com/images/uQpjXb5BjchDjdWugMr3MWVivE.png"
-      alt="Child Life Zone website"
-      style="width:100%; display:block; border-radius:0 0 20px 20px; border:1px solid var(--border); border-top:none;"
-    />
-  </div>
-</div>
-
-<!-- Body -->
-<div class="cs-body">
-
-  <!-- Overview -->
-  <div class="cs-section reveal">
-    <p class="cs-section-label">Overview</p>
-    <h2 class="cs-section-title">Connecting a children's hospital program with its patients.</h2>
-    <p class="cs-text">Working as part of a team, we designed and developed an interactive landing page for the Child Life Zone at Riley Children's Hospital — a program offering activities, STEM programs, video gaming, and Zone2Go in-room delivery to patients across the hospital. The page was the digital front door to all of it, letting patients and families know what was available, when, and how to access it from anywhere in the building.</p>
-    <p class="cs-text">The outcome: a <strong>90% positive feedback rating</strong>, a <strong>15% reduction in printed material usage</strong>, and patients averaging <strong>2 minutes faster access</strong> to program resources. This was my first professional web development experience, and the high-stakes audience — children who are patients, anxious families, hospital staff — made every content and design decision feel genuinely consequential.</p>
-  </div>
-
-  <hr class="cs-divider" />
-
-  <!-- The challenge -->
-  <div class="cs-section reveal">
-    <p class="cs-section-label">The Challenge</p>
-    <h2 class="cs-section-title">Content for an audience that needs clarity, not complexity.</h2>
-    <p class="cs-text">One of the primary challenges was crafting content and layout that worked for a genuinely diverse user group — from young patients navigating an unfamiliar environment, to parents processing stressful medical situations, to Child Life staff updating the page regularly.</p>
-    <div class="cs-callout">The content couldn't be overly extensive or complex. Every design decision had to serve clarity first.</div>
-    <p class="cs-text">This meant being deliberate about reading level, information hierarchy, and what to show versus what to leave out — a real lesson in content strategy before I even had the vocabulary to call it that.</p>
-  </div>
-
-  <hr class="cs-divider" />
-
-  <!-- What we built -->
-  <div class="cs-section reveal">
-    <p class="cs-section-label">What We Built</p>
-    <h2 class="cs-section-title">An accessible, maintainable landing page for the program.</h2>
-    <p class="cs-text">The page was built in HTML, CSS, and JavaScript, designed to be maintainable by hospital staff who weren't necessarily technical. This shaped every decision — from how content was structured in the markup, to how updates could be made without breaking the layout.</p>
-
-    <div class="cs-two-col">
-      <div class="cs-card">
-        <div class="cs-card-icon">🔗</div>
-        <h3 class="cs-card-title">QR Code System</h3>
-        <p class="cs-card-text">Co-created a digital brochure with a QR code system linking to six Child Life Zone sections — Explore The Zone, Riley Kids TV 5, Zone2Go Activities, STEM Programs, Video Gaming, and Learn More. Patients could access any section instantly from anywhere in the hospital.</p>
+    <section class="case-section wrap">
+      <h2>Who it had to work for</h2>
+      <div class="case-body">
+<p>Three groups needed the same page: children in an unfamiliar place, parents in the middle of a stressful day, and hospital staff who would have to keep it up to date.</p>
+<p>That kept the writing short and the structure simple. If something didn’t help a family decide what to do next, we left it out.</p>
       </div>
-      <div class="cs-card">
-        <div class="cs-card-icon">🧪</div>
-        <h3 class="cs-card-title">STEM & Activity Content</h3>
-        <p class="cs-card-text">Built out content for rocket launches, 3D printing, telepresence robots, Minecraft gaming, and Zone2Go in-room activity delivery — each section written to excite a child who might be stuck in a hospital room with limited mobility.</p>
+    </section>
+
+    <section class="case-section wrap">
+      <h2>What we made</h2>
+      <div class="case-body">
+<p>A brochure with QR codes that open six sections: Explore the Zone, Riley Kids TV, Zone2Go activities, STEM programs, video gaming and Learn More. A patient can scan one from bed and see what’s on.</p>
+<p>The visiting information separates inpatients from outpatients, and explains who can come, when, and how a volunteer can bring a child down.</p>
+<p>We commented the code throughout so staff could change text without breaking the layout.</p>
       </div>
-      <div class="cs-card">
-        <div class="cs-card-icon">📅</div>
-        <h3 class="cs-card-title">Visit Scheduling</h3>
-        <p class="cs-card-text">Clear outpatient and inpatient visit logic: who can come, when, and how to get there — including the inpatient volunteer escort process. Structured so a parent in a stressful moment could find the answer in under 10 seconds.</p>
+    </section>
+
+    <section class="case-section wrap">
+      <h2>Results</h2>
+      <div class="case-body">
+<ul><li>90% of the feedback from patients and families was positive.</li><li>Patients reached program information about two minutes faster on average.</li><li>The program used 15% less printed material.</li></ul>
       </div>
-      <div class="cs-card">
-        <div class="cs-card-icon">🤝</div>
-        <h3 class="cs-card-title">Maintainable Handoff</h3>
-        <p class="cs-card-text">Documented code with detailed inline comments so hospital staff — not necessarily technical — could update content without breaking layout. Led to a 15% decrease in printed material as digital access replaced physical brochures.</p>
+    </section>
+
+    <section class="case-section wrap">
+      <h2>What I learned</h2>
+      <div class="case-body">
+<p>This was my first web work for a real client. Thinking about a tired parent on a phone in a hallway made accessibility concrete for me, and I’ve cared about it ever since.</p>
       </div>
+    </section>
+
+    <nav class="wrap" aria-label="Next project"><div class="next" style="--accent:#a99bff"><a href="puppywatch.html">Next: Puppy Watch</a></div></nav>
+  </main>
+
+  <footer class="site-foot" id="contact">
+    <div class="wrap">
+      <a class="foot-mail" href="mailto:aeichenour@gmail.com">aeichenour@gmail.com</a>
+      <ul class="foot-row">
+        <li><a href="https://www.linkedin.com/in/aiden-eichenour-b56518235">LinkedIn</a></li>
+        <li><a href="https://github.com/aibreich">GitHub</a></li>
+        <li><a href="https://www.behance.net/aideneichenour">Behance</a></li>
+        <li><a href="https://medium.com/@aideneichenour">Medium</a></li>
+        <li><a href="Eichenour_Aiden_Resume.pdf">Resume (PDF)</a></li>
+      </ul>
     </div>
-
-    <div class="cs-outcome-row" style="margin: 32px 0;">
-      <div class="cs-outcome">
-        <div class="cs-outcome-num">90%</div>
-        <div class="cs-outcome-label">Positive feedback rating from patients and families</div>
-      </div>
-      <div class="cs-outcome">
-        <div class="cs-outcome-num">15%</div>
-        <div class="cs-outcome-label">Reduction in printed material usage</div>
-      </div>
-      <div class="cs-outcome">
-        <div class="cs-outcome-num">2 min</div>
-        <div class="cs-outcome-label">Faster average access to program resources</div>
-      </div>
-    </div>
-
-    <img
-      src="https://framerusercontent.com/images/vUOl9cvtjUiUijUTmgBZ9OqhEw.png"
-      alt="Child Life Zone website design"
-      class="cs-img"
-    />
-    <p class="cs-img-caption">Child Life Zone landing page — built for Riley Children's Hospital</p>
-  </div>
-
-  <hr class="cs-divider" />
-
-  <!-- Learnings -->
-  <div class="cs-section reveal">
-    <p class="cs-section-label">What I Learned</p>
-    <h2 class="cs-section-title">First professional web experience — and what it set in motion.</h2>
-    <p class="cs-text">This project was my first immersion into professional web development practices. It introduced me to the reality that building for real users in a real context — a hospital, no less — is fundamentally different from building for a course rubric or a personal portfolio.</p>
-    <ul class="cs-step-list">
-      <li data-n="01"><span><strong>User-centered content decisions</strong> — every piece of content was evaluated against the question: does this serve the patient or family who needs information right now?</span></li>
-      <li data-n="02"><span><strong>Accessibility in practice</strong> — this sparked my deeper interest in accessibility as a discipline. A children's hospital audience made the stakes of getting it right concrete, not theoretical.</span></li>
-      <li data-n="03"><span><strong>Code documentation as a design practice</strong> — writing comments and structuring code for future maintainers is its own form of UX — designing for the next developer, not just the next user.</span></li>
-      <li data-n="04"><span><strong>Collaboration under real constraints</strong> — working as a team toward a client deliverable, with content and scheduling requirements set externally, was a very different challenge from self-directed projects.</span></li>
-    </ul>
-  </div>
-
-  <hr class="cs-divider" />
-
-  <!-- GitHub -->
-  <div class="cs-section reveal">
-    <p class="cs-section-label">Explore the Code</p>
-    <h2 class="cs-section-title">The full codebase is on GitHub.</h2>
-    <p class="cs-text">The repository includes the complete HTML, CSS, and JavaScript source for the Child Life Zone landing page, with documentation and comments throughout.</p>
-    <a href="https://github.com/aibreich/CLZ" target="_blank" rel="noopener noreferrer" class="cs-github-link">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-      <div>
-        <span class="cs-github-label">View Repository</span>
-        github.com/aibreich/CLZ
-      </div>
-    </a>
-    <div class="cs-tags" style="margin-top:40px;">
-      <span class="process-tag">HTML / CSS / JS</span>
-      <span class="process-tag">Content Strategy</span>
-      <span class="process-tag">Accessibility</span>
-      <span class="process-tag">Team Project</span>
-      <span class="process-tag">Healthcare UX</span>
-      <span class="process-tag">Code Handoff</span>
-    </div>
-  </div>
-
-</div>
-
-<!-- Next project -->
-<div class="cs-next">
-  <div>
-    <p class="cs-next-label">Back to Start</p>
-    <h2 class="cs-next-title">Mindful →</h2>
-  </div>
-  <a href="mindful.html" class="cs-next-link">
-    View Case Study
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </a>
-</div>
-
-</main>
-<footer>
-  <div class="footer-logo">AE.</div>
-  <p class="footer-copy">&copy; 2025 Aiden Eichenour. All rights reserved.</p>
-  <div class="footer-links">
-    <a href="index.html#projects">Work</a>
-    <a href="https://www.behance.net/gallery/240278629/Lumen-Planner-A-smart-weekly-medicine-organizer" target="_blank" rel="noopener noreferrer">Behance</a>
-    <a href="/cdn-cgi/l/email-protection#2e4f474c5c4b474d466e475b004b4a5b">Email</a>
-  </div>
-</footer>
-
-
-<script src="shared.js"></script>
+  </footer>
 </body>
 </html>
