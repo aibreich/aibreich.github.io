@@ -251,25 +251,15 @@
   const FASTEST = 1.1;         // pace within these limits, so a quick sweep is still visible.
   const MAX_LAG = 2000;        // how far it may fall behind the mouse, in ms
 
-  // The painted colors, in the order the letters appear. A letter with two colors is split along
-  // `axis` at `middle`, which is where both halves have the same visible area.
-  const LETTERS = [
-    { strokes: 2, colors: ['#ff8a3d', '#ffc53d'], axis: [1, 0], middle: 56.5 },      // A
-    { strokes: 1, colors: ['#ff6b78'] },                                             // i
-    { strokes: 2, colors: ['#4fd6b4', '#a99bff'], axis: [1, 0], middle: 265 },       // d
-    { strokes: 1, colors: ['#86bbe6'] },                                             // e
-    { strokes: 2, colors: ['#ff70c8', '#ff8a3d'], axis: [1, 0], middle: 500.5 },     // n
-    { strokes: 2, colors: ['#ff6b78', '#a99bff'], axis: [0, 1], middle: -75 },       // E
-    { strokes: 1, colors: ['#4fd6b4'] },                                             // i
-    { strokes: 1, colors: ['#86bbe6'] },                                             // c
-    { strokes: 2, colors: ['#ff6b78', '#ffc53d'], axis: [1, 0], middle: 319 },       // h
-    { strokes: 1, colors: ['#ff8a3d'] },                                             // e
-    { strokes: 2, colors: ['#a99bff', '#ff70c8'], axis: [1, 0], middle: 607.5 },     // n
-    { strokes: 1, colors: ['#4fd6b4'] },                                             // o
-    { strokes: 2, colors: ['#86bbe6', '#ff70c8'], axis: [1, 0], middle: 900 },       // u
-    { strokes: 2, colors: ['#ffc53d', '#ff6b78'], axis: [0.6, -0.8], middle: 648.2 } // r
-  ];
-  const BLEND = 16;            // half the width of the blend between a letter's two colors
+  // Painted letters keep the color of the line that drew each stroke, stacked in the same order.
+  // Where a stroke runs into another on its right, it takes on that color along the way (x from, x to).
+  // All other joins only get the slight blur of the #soften filter.
+  const RUNS_INTO = {
+    1: { x: [56, 100], colors: ['#ffc53d', '#ff8a3d'] },                          // A: bar into the arch
+    3: { x: [246, 286], colors: ['#4fd6b4', '#a9abe0', '#ff70c8'] },             // d: ring into the stem
+    18: { x: [884, 928], colors: ['#86bbe6', '#d3a2bd', '#ff8a3d'] }             // u: bowl into the stem
+  };
+  const BLUR = 4.5; // in drawing units
 
   function paintName(words) {
     const NS = 'http://www.w3.org/2000/svg';
@@ -287,7 +277,7 @@
       gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
       stops.forEach(([color, opacity], offset) => {
         const stop = document.createElementNS(NS, 'stop');
-        stop.setAttribute('offset', offset);
+        stop.setAttribute('offset', offset / (stops.length - 1));
         stop.style.stopColor = color;
         stop.style.stopOpacity = opacity;
         gradient.append(stop);
@@ -302,24 +292,31 @@
 
     // Behind each white stroke sits a colored copy. Painting makes the white see-through,
     // and the fade brings it back from one side to the other.
-    const paths = [...words.querySelectorAll('path')];
-    LETTERS.forEach(({ strokes: count, colors, axis, middle }, n) => {
-      let color = colors[0];
-      paths.splice(0, count).forEach((path) => {
-        const svg = path.ownerSVGElement;
-        if (axis && color === colors[0]) {
-          const split = addGradient(svg, `letter-${n}`, colors.map((c) => [c, 1]));
-          setLine(split, axis, middle - BLEND, middle + BLEND);
-          color = `url(#${split.id})`;
-        }
-        const tint = path.cloneNode();
-        tint.setAttribute('class', 'tint');
-        tint.style.stroke = color;
-        svg.prepend(tint);
-        const fade = addGradient(svg, `fade-${strokes.size}`, [['var(--ink)', 1], ['var(--ink)', 0]]);
-        strokes.set(path, { path, svg, tint, fade });
-      });
+    const layers = new Map([...words.querySelectorAll('svg')].map((svg) => {
+      const layer = document.createElementNS(NS, 'g');
+      layer.setAttribute('class', 'tints');
+      svg.prepend(layer);
+      return [svg, layer];
+    }));
+    [...words.querySelectorAll('path')].forEach((path, n) => {
+      const svg = path.ownerSVGElement;
+      const tint = path.cloneNode();
+      tint.setAttribute('class', 'tint');
+      tint.style.stroke = 'var(--c)';
+      if (RUNS_INTO[n]) {
+        const { x, colors } = RUNS_INTO[n];
+        const blend = addGradient(svg, `blend-${n}`, colors.map((color) => [color, 1]));
+        setLine(blend, [1, 0], ...x);
+        tint.style.stroke = `url(#${blend.id})`;
+      }
+      layers.get(svg).append(tint);
+      const fade = addGradient(svg, `fade-${n}`, [['var(--ink)', 1], ['var(--ink)', 0]]);
+      strokes.set(path, { path, svg, tint, fade });
     });
+    // Blur the colors into each other, then cut the result back to the sharp outline of the letters.
+    layers.values().next().value.insertAdjacentHTML('beforebegin', `<filter id="soften" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="${BLUR}"/><feComponentTransfer><feFuncA type="linear" slope="50"/></feComponentTransfer>
+      <feComposite in2="SourceAlpha" operator="in"/></filter>`);
 
     const clear = (s) => {
       s.path.style.stroke = '';

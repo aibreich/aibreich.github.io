@@ -73,6 +73,7 @@ a:hover { text-decoration-thickness: 2px; }
    does this with its own colors and fade. This is the plain version without it. */
 .words path:hover { stroke: var(--c); transition: none; }
 .words .tint { visibility: hidden; pointer-events: none; }
+.words .tints { filter: url(#soften); }
 /* While the name is being written: lines are in color, then fade to white as they land. */
 .drawing path { stroke: var(--c); transition: none; }
 .drawing path.landed { stroke: var(--ink); transition: stroke 0.65s 0.05s; }
