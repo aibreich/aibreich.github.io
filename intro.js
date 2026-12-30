@@ -241,24 +241,6 @@
   const FASTEST = 1.1;         // pace within these limits, so a quick sweep is still visible.
   const MAX_LAG = 2000;        // how far it may fall behind the mouse, in ms
 
-  // Painted letters keep the color of the line that drew each stroke, stacked in the same order.
-  // Where a stroke runs into another on its right, it takes on that color along the way (x from, x to).
-  const RUNS_INTO = {
-    1: { x: [48, 94], colors: ['#ffc53d', '#ff8a3d'] },                // A: bar into the arch
-    3: { x: [240, 280], colors: ['#4fd6b4', '#a9abe0', '#ff70c8'] },   // d: ring into the stem
-    18: { x: [878, 922], colors: ['#86bbe6', '#d3a2bd', '#ff8a3d'] }   // u: bowl into the stem
-  };
-  // Where a stroke crosses a stem on its left, its upper edge is a hard line and its lower edge
-  // fades down into the stem: which stroke is the stem, then y of the top, start and end of the fade.
-  const RUNS_DOWN = {
-    1: { stem: 0, y: [-50, -42, -15], length: 90 },   // A, only its left leg
-    7: { stem: 6, y: [-68, -44, -16] },               // n
-    9: { stem: 8, y: [-73, -64, -37] },               // E
-    13: { stem: 12, y: [-67.5, -44, -16] },             // h
-    16: { stem: 15, y: [-68, -44, -16] },             // n
-    21: { stem: 20, y: [-64, -41, -13] }              // r
-  };
-
   function paintName(words) {
     const NS = 'http://www.w3.org/2000/svg';
     const strokes = new Map();
@@ -269,14 +251,15 @@
     let under = new Set();     // strokes under the resting pointer
     let running = false;
 
-    const addGradient = (svg, id, stops) => {
+    // White on one side, see-through on the other.
+    const addFade = (svg, id) => {
       const gradient = document.createElementNS(NS, 'linearGradient');
       gradient.id = id;
       gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
-      stops.forEach(([color, opacity], offset) => {
+      [1, 0].forEach((opacity, offset) => {
         const stop = document.createElementNS(NS, 'stop');
-        stop.setAttribute('offset', offset / (stops.length - 1));
-        stop.style.stopColor = color;
+        stop.setAttribute('offset', offset);
+        stop.style.stopColor = 'var(--ink)';
         stop.style.stopOpacity = opacity;
         gradient.append(stop);
       });
@@ -288,48 +271,27 @@
       Object.entries(ends).forEach(([key, value]) => gradient.setAttribute(key, value.toFixed(1)));
     };
 
-    // Behind each white stroke sits a colored copy. Painting makes the white see-through,
-    // and the fade brings it back from one side to the other.
+    // Behind each white stroke sits a copy in the color of the intro line that drew it.
+    // Painting makes the white see-through, and the fade brings it back from one side to the other.
     const layers = new Map([...words.querySelectorAll('svg')].map((svg) => {
       const layer = document.createElementNS(NS, 'g');
       layer.setAttribute('class', 'tints');
       svg.querySelector('.letters').prepend(layer);
       return [svg, layer];
     }));
-    const all = [...words.querySelectorAll('.letters > path')];
-    all.forEach((path, n) => {
+    [...words.querySelectorAll('.letters > path')].forEach((path, n) => {
       const svg = path.ownerSVGElement;
       const tint = path.cloneNode();
       tint.setAttribute('class', 'tint');
       tint.style.stroke = 'var(--c)';
-      if (RUNS_INTO[n]) {
-        const { x, colors } = RUNS_INTO[n];
-        const blend = addGradient(svg, `blend-${n}`, colors.map((color) => [color, 1]));
-        setLine(blend, [1, 0], ...x);
-        tint.style.stroke = `url(#${blend.id})`;
-      }
       layers.get(svg).append(tint);
-      const tints = [tint];
-      if (RUNS_DOWN[n]) {
-        const { stem, y: [top, from, to], length } = RUNS_DOWN[n];
-        const color = path.style.getPropertyValue('--c');
-        const down = addGradient(svg, `down-${n}`, [[color, 0], [color, 1], [color, 1], [color, 0]]);
-        [0, 0, (from - top) / (to - top), 1].forEach((offset, i) => down.children[i].setAttribute('offset', offset));
-        setLine(down, [0, 1], top, to);
-        const patch = all[stem].cloneNode();
-        patch.setAttribute('class', 'tint');
-        patch.style.stroke = `url(#${down.id})`;
-        if (length) patch.style.strokeDasharray = `${length} 9999`;
-        layers.get(svg).append(patch);
-        tints.push(patch);
-      }
-      const fade = addGradient(svg, `fade-${n}`, [['var(--ink)', 1], ['var(--ink)', 0]]);
-      strokes.set(path, { path, svg, tints, fade });
+      const fade = addFade(svg, `fade-${n}`);
+      strokes.set(path, { path, svg, tint, fade });
     });
 
     const clear = (s) => {
       s.path.style.stroke = '';
-      s.tints.forEach((tint) => { tint.style.visibility = ''; });
+      s.tint.style.visibility = '';
       getComputedStyle(s.path).stroke; // apply it before the stylesheet's own fade is back on
       s.path.style.transition = '';
       painted.delete(s);
@@ -349,7 +311,7 @@
         crossed: ((x - box.left) / unit + view.x) * dx + ((y - box.top) / unit + view.y) * dy });
       s.path.style.transition = 'none';
       s.path.style.stroke = 'transparent';
-      s.tints.forEach((tint) => { tint.style.visibility = 'visible'; });
+      s.tint.style.visibility = 'visible';
       s.wiping = false;
       painted.add(s);
     };
