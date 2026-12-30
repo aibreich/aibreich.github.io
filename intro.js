@@ -83,7 +83,7 @@
     const smallest = Math.min(60, Math.max(24, W * 0.042)); // loop radius
     const strokes = [];
     const colorOf = (el) => el.style.getPropertyValue('--c');
-    const colors = [...new Set([...mark.querySelectorAll('path, circle')].map(colorOf))];
+    const colors = [...new Set([...mark.querySelectorAll('.letters > path, .letters > circle')].map(colorOf))];
 
     mark.querySelectorAll('svg').forEach((svg) => {
       const box = svg.getBoundingClientRect();
@@ -92,7 +92,7 @@
       const X = (px) => ((px - box.left) / unit + view.x).toFixed(1);
       const Y = (px) => ((px - box.top) / unit + view.y).toFixed(1);
 
-      svg.querySelectorAll('path:not(.tint)').forEach((path) => {
+      svg.querySelectorAll('.letters > path').forEach((path) => {
         const original = path.getAttribute('d');
         const letter = path.getTotalLength();
         // Each color is one line. These three from below carry exactly half of the strokes.
@@ -253,13 +253,21 @@
 
   // Painted letters keep the color of the line that drew each stroke, stacked in the same order.
   // Where a stroke runs into another on its right, it takes on that color along the way (x from, x to).
-  // All other joins only get the slight blur of the #soften filter.
   const RUNS_INTO = {
-    1: { x: [56, 100], colors: ['#ffc53d', '#ff8a3d'] },                          // A: bar into the arch
-    3: { x: [246, 286], colors: ['#4fd6b4', '#a9abe0', '#ff70c8'] },             // d: ring into the stem
-    18: { x: [884, 928], colors: ['#86bbe6', '#d3a2bd', '#ff8a3d'] }             // u: bowl into the stem
+    1: { x: [48, 94], colors: ['#ffc53d', '#ff8a3d'] },                // A: bar into the arch
+    3: { x: [240, 280], colors: ['#4fd6b4', '#a9abe0', '#ff70c8'] },   // d: ring into the stem
+    18: { x: [878, 922], colors: ['#86bbe6', '#d3a2bd', '#ff8a3d'] }   // u: bowl into the stem
   };
-  const BLUR = 4.5; // in drawing units
+  // Where a stroke starts on top of a stem to its left, its upper edge is a hard line and its lower
+  // edge fades down into the stem: x of the stem, then y of the top, start and end of the fade.
+  const RUNS_DOWN = {
+    1: [9, -65, -45, -18],      // A
+    7: [468, -55, -46, -18],    // n
+    9: [9, -86, -66, -39],      // E
+    13: [307, -55, -46, -18],   // h
+    16: [575, -55, -46, -18],   // n
+    21: [979, -52, -43, -15]    // r
+  };
 
   function paintName(words) {
     const NS = 'http://www.w3.org/2000/svg';
@@ -295,10 +303,10 @@
     const layers = new Map([...words.querySelectorAll('svg')].map((svg) => {
       const layer = document.createElementNS(NS, 'g');
       layer.setAttribute('class', 'tints');
-      svg.prepend(layer);
+      svg.querySelector('.letters').prepend(layer);
       return [svg, layer];
     }));
-    [...words.querySelectorAll('path')].forEach((path, n) => {
+    [...words.querySelectorAll('.letters > path')].forEach((path, n) => {
       const svg = path.ownerSVGElement;
       const tint = path.cloneNode();
       tint.setAttribute('class', 'tint');
@@ -310,17 +318,26 @@
         tint.style.stroke = `url(#${blend.id})`;
       }
       layers.get(svg).append(tint);
+      const tints = [tint];
+      if (RUNS_DOWN[n]) {
+        const [x, top, from, to] = RUNS_DOWN[n];
+        const color = path.style.getPropertyValue('--c');
+        const down = addGradient(svg, `down-${n}`, [[color, 1], [color, 0]]);
+        setLine(down, [0, 1], from, to);
+        const patch = tint.cloneNode();
+        patch.setAttribute('d', `M${x} ${top}V${to}`);
+        patch.style.stroke = `url(#${down.id})`;
+        patch.style.strokeLinecap = 'butt';
+        layers.get(svg).append(patch);
+        tints.push(patch);
+      }
       const fade = addGradient(svg, `fade-${n}`, [['var(--ink)', 1], ['var(--ink)', 0]]);
-      strokes.set(path, { path, svg, tint, fade });
+      strokes.set(path, { path, svg, tints, fade });
     });
-    // Blur the colors into each other, then cut the result back to the sharp outline of the letters.
-    layers.values().next().value.insertAdjacentHTML('beforebegin', `<filter id="soften" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="${BLUR}"/><feComponentTransfer><feFuncA type="linear" slope="50"/></feComponentTransfer>
-      <feComposite in2="SourceAlpha" operator="in"/></filter>`);
 
     const clear = (s) => {
       s.path.style.stroke = '';
-      s.tint.style.visibility = '';
+      s.tints.forEach((tint) => { tint.style.visibility = ''; });
       getComputedStyle(s.path).stroke; // apply it before the stylesheet's own fade is back on
       s.path.style.transition = '';
       painted.delete(s);
@@ -340,7 +357,7 @@
         crossed: ((x - box.left) / unit + view.x) * dx + ((y - box.top) / unit + view.y) * dy });
       s.path.style.transition = 'none';
       s.path.style.stroke = 'transparent';
-      s.tint.style.visibility = 'visible';
+      s.tints.forEach((tint) => { tint.style.visibility = 'visible'; });
       s.wiping = false;
       painted.add(s);
     };
