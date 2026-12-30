@@ -47,12 +47,12 @@
       <p>A potty timer and activity log for new puppy owners. I built it in a weekend for my boxer, Arya.</p>
       <dl class="facts">
         <div><dt>My role</dt><dd>Design and code</dd></div>
-        <div><dt>When</dt><dd>2025</dd></div>
+        <div><dt>When</dt><dd>2025, redesigned in 2026</dd></div>
         <div><dt>Built with</dt><dd>HTML, CSS, JavaScript</dd></div>
         <div><dt>Links</dt><dd><a href="https://aideneichenour.com/puppyWatch/" class="btn">Open the app</a> <a href="https://github.com/aibreich/puppyWatch">See it on GitHub</a></dd></div>
       </dl>
     </div>
-    <div class="case-hero wrap"><div class="case-panel"><img src="img/puppywatch.png" alt="Puppy Watch, with a one-hour potty timer, dog details and an activity log" width="799" height="765"></div></div>
+    <div class="case-hero wrap"><div class="case-panel"><img src="img/puppywatch.png" alt="Puppy Watch on a wide screen: a cartoon boxer asleep in a fenced yard, 42 minutes until the next trip outside, and a log of the day" width="1800" height="1200"></div></div>
 
     <section class="case-section wrap">
       <h2>Why I made it</h2>
@@ -65,15 +65,21 @@
     <section class="case-section wrap">
       <h2>How it works</h2>
       <div class="case-body">
-<p>One tap logs a potty break, walk or feeding with the time. A countdown shows when the next trip outside is due, and the browser sends a notification when it runs out.</p>
+<p>One tap logs a potty break, walk, meal, treat or accident with the time. A countdown shows when the next trip outside is due, and the browser can send an alert when it runs out.</p>
+<p>The dog shows how things stand. It naps while there’s plenty of time and watches a tennis ball roll closer as the timer runs. When it’s time to go, it brings you the leash.</p>
 <p>Everything is saved on the device with localStorage. There’s no account and no server, so it keeps working offline once loaded.</p>
       </div>
     </section>
 
+    <figure class="case-figure wrap">
+      <div class="figure-phones"><img src="img/puppywatch-calm.png" alt="Purple sky, the dog asleep, 42 minutes left" width="585" height="1110" loading="lazy"><img src="img/puppywatch-soon.png" alt="Yellow sky, the dog awake and watching the ball, 6 minutes left" width="585" height="1110" loading="lazy"><img src="img/puppywatch-due.png" alt="Coral sky, the dog holding a leash, 3 minutes late" width="585" height="1110" loading="lazy"><img src="img/puppywatch-night.png" alt="Dark mode, with the dog asleep under a moon" width="585" height="1110" loading="lazy"></div>
+      <figcaption>Plenty of time, nearly time, time to go, and dark mode for the 3am trips.</figcaption>
+    </figure>
+
     <section class="case-section wrap">
       <h2>The hard part</h2>
       <div class="case-body">
-<p>Browsers slow down timers in background tabs, so my countdown drifted whenever I switched apps on my phone. I added a correction that keeps it in step with the clock.</p>
+<p>Browsers slow down timers in background tabs, so my countdown drifted whenever I switched apps on my phone. Now the app saves when the timer started and works out the rest from the clock, so it stays right even after a refresh.</p>
       </div>
     </section>
 
