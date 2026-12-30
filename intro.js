@@ -83,7 +83,7 @@
     const smallest = Math.min(60, Math.max(24, W * 0.042)); // loop radius
     const strokes = [];
     const colorOf = (el) => el.style.getPropertyValue('--c');
-    const colors = ['#ff8a3d', '#ffc53d', '#ff6b78', '#a99bff', '#4fd6b4', '#ff70c8', '#86bbe6'];
+    const colors = [...new Set([...mark.querySelectorAll('path, circle')].map(colorOf))];
 
     mark.querySelectorAll('svg').forEach((svg) => {
       const box = svg.getBoundingClientRect();
@@ -92,7 +92,7 @@
       const X = (px) => ((px - box.left) / unit + view.x).toFixed(1);
       const Y = (px) => ((px - box.top) / unit + view.y).toFixed(1);
 
-      svg.querySelectorAll('path').forEach((path) => {
+      svg.querySelectorAll('path:not(.tint)').forEach((path) => {
         const original = path.getAttribute('d');
         const letter = path.getTotalLength();
         // Each color is one line. These three from below carry exactly half of the strokes.
@@ -217,9 +217,11 @@
       if (s.landed) return;
       s.landed = true;
       s.path.setAttribute('d', s.original);
-      s.path.style.strokeDasharray = s.path.style.strokeWidth = '';
+      s.path.removeAttribute('style');
+      s.path.style.setProperty('--c', s.color);
       s.path.classList.add('landed');
     };
+    strokes.forEach((s) => { s.color = s.path.style.getPropertyValue('--c'); });
 
     const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
     const finish = () => {
@@ -249,6 +251,26 @@
   const FASTEST = 1.1;         // pace within these limits, so a quick sweep is still visible.
   const MAX_LAG = 2000;        // how far it may fall behind the mouse, in ms
 
+  // The painted colors, in the order the letters appear. A letter with two colors is split along
+  // `axis` at `middle`, which is where both halves have the same visible area.
+  const LETTERS = [
+    { strokes: 2, colors: ['#ff8a3d', '#ffc53d'], axis: [1, 0], middle: 56.5 },      // A
+    { strokes: 1, colors: ['#ff6b78'] },                                             // i
+    { strokes: 2, colors: ['#4fd6b4', '#a99bff'], axis: [1, 0], middle: 265 },       // d
+    { strokes: 1, colors: ['#86bbe6'] },                                             // e
+    { strokes: 2, colors: ['#ff70c8', '#ff8a3d'], axis: [1, 0], middle: 500.5 },     // n
+    { strokes: 2, colors: ['#ff6b78', '#a99bff'], axis: [0, 1], middle: -75 },       // E
+    { strokes: 1, colors: ['#4fd6b4'] },                                             // i
+    { strokes: 1, colors: ['#86bbe6'] },                                             // c
+    { strokes: 2, colors: ['#ff6b78', '#ffc53d'], axis: [1, 0], middle: 319 },       // h
+    { strokes: 1, colors: ['#ff8a3d'] },                                             // e
+    { strokes: 2, colors: ['#a99bff', '#ff70c8'], axis: [1, 0], middle: 607.5 },     // n
+    { strokes: 1, colors: ['#4fd6b4'] },                                             // o
+    { strokes: 2, colors: ['#86bbe6', '#ff70c8'], axis: [1, 0], middle: 900 },       // u
+    { strokes: 2, colors: ['#ffc53d', '#ff6b78'], axis: [0.6, -0.8], middle: 648.2 } // r
+  ];
+  const BLEND = 16;            // half the width of the blend between a letter's two colors
+
   function paintName(words) {
     const NS = 'http://www.w3.org/2000/svg';
     const strokes = new Map();
@@ -259,23 +281,49 @@
     let under = new Set();     // strokes under the resting pointer
     let running = false;
 
-    words.querySelectorAll('path').forEach((path, n) => {
-      const svg = path.ownerSVGElement;
+    const addGradient = (svg, id, stops) => {
       const gradient = document.createElementNS(NS, 'linearGradient');
-      gradient.id = `fade-${n}`;
+      gradient.id = id;
       gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
-      ['var(--ink)', path.style.getPropertyValue('--p') || path.style.getPropertyValue('--c')].forEach((color, offset) => {
+      stops.forEach(([color, opacity], offset) => {
         const stop = document.createElementNS(NS, 'stop');
         stop.setAttribute('offset', offset);
         stop.style.stopColor = color;
+        stop.style.stopOpacity = opacity;
         gradient.append(stop);
       });
       svg.prepend(gradient);
-      strokes.set(path, { path, svg, gradient });
+      return gradient;
+    };
+    const setLine = (gradient, [dx, dy], from, to) => {
+      const ends = { x1: from * dx, y1: from * dy, x2: to * dx, y2: to * dy };
+      Object.entries(ends).forEach(([key, value]) => gradient.setAttribute(key, value.toFixed(1)));
+    };
+
+    // Behind each white stroke sits a colored copy. Painting makes the white see-through,
+    // and the fade brings it back from one side to the other.
+    const paths = [...words.querySelectorAll('path')];
+    LETTERS.forEach(({ strokes: count, colors, axis, middle }, n) => {
+      let color = colors[0];
+      paths.splice(0, count).forEach((path) => {
+        const svg = path.ownerSVGElement;
+        if (axis && color === colors[0]) {
+          const split = addGradient(svg, `letter-${n}`, colors.map((c) => [c, 1]));
+          setLine(split, axis, middle - BLEND, middle + BLEND);
+          color = `url(#${split.id})`;
+        }
+        const tint = path.cloneNode();
+        tint.setAttribute('class', 'tint');
+        tint.style.stroke = color;
+        svg.prepend(tint);
+        const fade = addGradient(svg, `fade-${strokes.size}`, [['var(--ink)', 1], ['var(--ink)', 0]]);
+        strokes.set(path, { path, svg, tint, fade });
+      });
     });
 
     const clear = (s) => {
       s.path.style.stroke = '';
+      s.tint.style.visibility = '';
       getComputedStyle(s.path).stroke; // apply it before the stylesheet's own fade is back on
       s.path.style.transition = '';
       painted.delete(s);
@@ -294,7 +342,8 @@
         end: Math.max(...corners) + 9,
         crossed: ((x - box.left) / unit + view.x) * dx + ((y - box.top) / unit + view.y) * dy });
       s.path.style.transition = 'none';
-      s.path.style.stroke = 'var(--p, var(--c))';
+      s.path.style.stroke = 'transparent';
+      s.tint.style.visibility = 'visible';
       s.wiping = false;
       painted.add(s);
     };
@@ -307,13 +356,11 @@
         const front = s.crossed + s.speed * (now - s.at - HOLD_MS) + EDGE / 2;
         if (front <= s.start) return;
         if (front - EDGE >= s.end) { clear(s); return; }
-        const ends = { x1: (front - EDGE) * s.dx, y1: (front - EDGE) * s.dy, x2: front * s.dx, y2: front * s.dy };
-        Object.entries(ends).forEach(([key, value]) => s.gradient.setAttribute(key, value.toFixed(1)));
-        if (!s.wiping) s.path.style.stroke = `url(#${s.gradient.id})`;
+        setLine(s.fade, [s.dx, s.dy], front - EDGE, front);
+        if (!s.wiping) s.path.style.stroke = `url(#${s.fade.id})`;
         s.wiping = true;
       });
       running = painted.size > 0;
-      words.classList.toggle('painted', running); // softens the color edges
       if (running) requestAnimationFrame(frame);
     };
 
@@ -354,7 +401,6 @@
       }
       if (painted.size && !running) {
         running = true;
-        words.classList.add('painted');
         requestAnimationFrame(frame);
       }
     });
