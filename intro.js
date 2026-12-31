@@ -6,7 +6,8 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
 
   // A link to a section (index.html#work) goes straight there. Refreshing or coming back always
-  // plays the intro. If the page was scrolled down, the lines start there and lead up to the name.
+  // plays the intro. If the page was scrolled down, it stays where it was: the lines start at the
+  // bottom of the screen and run up the page to the name.
   const onHome = root.dataset.page === 'home';
   const visit = performance.getEntriesByType('navigation')[0];
   const returning = !!visit && (visit.type === 'reload' || visit.type === 'back_forward');
@@ -21,8 +22,6 @@
       if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     }
   }
-  const jump = (top) => scrollTo({ top, behavior: 'instant' });
-
   // Extend a stroke backwards with a large arc that meets its first point at the same angle.
   function runway(path, radius, degrees, side) {
     const length = path.getTotalLength();
@@ -178,7 +177,7 @@
             swoopPath + written.replace(/^M\s*[-\d.]+[ ,]?[-\d.]+/, '');
         };
         strokes.push({ path, original, letter, unit, route, along: r * (to - from),
-          swoop, climbs, trail: Math.max(W * 0.5, down && H * 0.7) / unit });
+          swoop, climbs, trail: Math.max(W * 0.5, down && H * 0.8) / unit });
       });
     });
 
@@ -199,9 +198,9 @@
       s.ribbon = s.total - s.letter - s.swoop;
     });
     const flyMs = Math.max(...strokes.map((s) => (s.ribbon - s.climbs) / s.fast + s.swoopMs));
-    const scale = Math.min(1, (down ? 2100 : 2600) / (flyMs + WRITE_MS));
+    const scale = Math.min(1, 2600 / (flyMs + WRITE_MS));
     // Climbing takes a little longer from further down, and every line reaches its loop together.
-    const climbMs = down && Math.min(Math.min(1800, 900 + down * 0.2) / scale, ...strokes.map((s) => s.climbs / s.fast));
+    const climbMs = down && Math.min(Math.min(2400, 1200 + down * 0.4) / scale, ...strokes.map((s) => s.climbs / s.fast));
     const writeAt = flyMs + climbMs;
     strokes.forEach((s) => {
       s.leaves = writeAt - s.swoopMs;
@@ -210,7 +209,8 @@
     return { strokes, writeAt, scale, climbMs };
   }
 
-  const easeInOut = (x) => x * x * (3 - 2 * x);
+  // Slow enough to follow across the screen, then fast up the rest of the page.
+  const speedUp = (x) => (x * x * (3 - 2 * x)) ** 2;
 
   function playName() {
     const mark = document.querySelector('.wordmark');
@@ -226,15 +226,12 @@
       if (done) return;
       started = started || now;
       const t = (now - started) / scale;
-      // The page follows the lines up, and stays with the name until it is written.
-      const left = climbMs ? Math.max(0, 1 - t / climbMs) : 0;
-      jump(down * easeInOut(left));
       let flying = false;
       strokes.forEach((s) => {
         if (s.landed) return;
         let head;
-        if (left) {
-          head = Math.max(0, s.climbs - s.fast * climbMs * left - (s.climbs - s.fast * climbMs) * easeInOut(left));
+        if (t < climbMs) {
+          head = s.fast * t + (s.climbs - s.fast * climbMs) * speedUp(t / climbMs);
         } else if (t < s.leaves) {
           head = Math.max(0, s.ribbon - s.fast * (s.leaves - t));
         } else if (t < writeAt) {
@@ -271,7 +268,8 @@
     };
     strokes.forEach((s) => { s.color = s.path.style.getPropertyValue('--c'); });
 
-    const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    // Further down, nothing is hidden or held still, so there is nothing to skip.
+    const events = down ? [] : ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'];
     const finish = () => {
       if (done) return;
       done = true;
@@ -284,7 +282,7 @@
         strokes.forEach((s) => s.path.classList.remove('landed'));
       }, 700);
     };
-    const timer = setTimeout(finish, 3500 + climbMs); // in case the tab is in the background
+    const timer = setTimeout(finish, 3500 + climbMs * scale); // in case the tab is in the background
     events.forEach((name) => addEventListener(name, finish, { passive: true }));
     requestAnimationFrame(draw);
   }
@@ -431,31 +429,21 @@
     });
   }
 
-  // Browsers restore the old scroll position at some point while the page loads, even after the
-  // intro has moved on. Until then, or until the visitor takes over, put the page back.
-  function keepPlace() {
-    let settled = false;
-    const release = () => { settled = true; };
-    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((name) => addEventListener(name, release, { once: true, passive: true }));
-    if (document.readyState === 'complete') release();
-    else addEventListener('load', () => setTimeout(release, 300));
-    const hold = () => {
-      if (settled) return;
-      if (root.classList.contains('intro-up') && !document.querySelector('.wordmark.drawing')) jump(leftAt);
-      else if (!root.classList.contains('intro-up')) jump(0);
-      requestAnimationFrame(hold);
-    };
-    hold();
-  }
-
   addEventListener('DOMContentLoaded', () => {
     const words = document.querySelector('.words');
     if (words) paintName(words);
 
     if (root.classList.contains('intro-on') || root.classList.contains('intro-up')) {
+      // Go back to where the visitor was. The browser does this too, but can be slower than the lines.
+      let moved = false;
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((name) => addEventListener(name, () => { moved = true; }, { once: true, passive: true }));
+      const goBack = () => { if (leftAt && !moved) scrollTo({ top: leftAt, behavior: 'instant' }); };
+      goBack();
       // Give the typeface a moment to load so nothing shifts mid-animation.
-      Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(playName);
-      if (returning) keepPlace();
+      Promise.race([document.fonts.load('1rem "Schibsted Grotesk"').catch(() => {}), new Promise((ok) => setTimeout(ok, 400))]).then(() => {
+        goBack();
+        playName();
+      });
     }
 
     const playAgain = () => {
@@ -466,7 +454,10 @@
     const replay = document.querySelector('.replay');
     if (replay) {
       replay.hidden = false;
-      replay.addEventListener('click', playAgain);
+      replay.addEventListener('click', () => {
+        scrollTo({ top: 0, behavior: 'instant' });
+        requestAnimationFrame(() => requestAnimationFrame(playAgain)); // after its scroll event
+      });
     }
     // Back and Forward can bring the page back as it was left, without loading it again.
     if (onHome) addEventListener('pageshow', (event) => { if (event.persisted) playAgain(); });
