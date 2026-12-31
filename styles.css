@@ -79,7 +79,12 @@ a:hover { text-decoration-thickness: 2px; }
 .drawing circle { transform: translateY(-90px); opacity: 0; transition: none; }
 .drawing path.landed + circle { transform: none; opacity: 1; transition: transform 0.5s cubic-bezier(0.34, 1.7, 0.5, 1), opacity 0.12s; }
 /* Hide the finished letters until the first frame is ready. */
-.intro-on .wordmark:not(.drawing) { visibility: hidden; }
+:is(.intro-on, .intro-up) .wordmark:not(.drawing) { visibility: hidden; }
+/* Coming back further down the page: the page stays put, nearly hidden behind the background
+   color, and the lines run up over it. */
+[data-page="home"] body::after { content: ""; position: fixed; inset: 0; z-index: 4; background: var(--paper); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.6s, visibility 0.6s; }
+.intro-up.covered body::after { opacity: 0.92; visibility: visible; transition-duration: 0.15s; }
+.intro-up .wordmark { position: relative; z-index: 5; pointer-events: none; }
 
 .site-head, .intro-body, main > :not(.intro), .site-foot { transition: opacity 0.7s; }
 .intro-on { overflow: hidden; }
