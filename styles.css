@@ -80,12 +80,14 @@ a:hover { text-decoration-thickness: 2px; }
 .drawing path.landed + circle { transform: none; opacity: 1; transition: transform 0.5s cubic-bezier(0.34, 1.7, 0.5, 1), opacity 0.12s; }
 /* Hide the finished letters until the first frame is ready. */
 :is(.intro-on, .intro-up) .wordmark:not(.drawing) { visibility: hidden; }
-/* Coming back further down the page: the page stays put and the lines run up over it. */
+/* Coming back further down the page: the page stays put, nearly hidden behind the background
+   color, and the lines run up over it. */
+[data-page="home"] body::after { content: ""; position: fixed; inset: 0; z-index: 4; background: var(--paper); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.6s, visibility 0.6s; }
+.intro-up.covered body::after { opacity: 0.92; visibility: visible; transition-duration: 0.15s; }
 .intro-up .wordmark { position: relative; z-index: 5; pointer-events: none; }
 
 .site-head, .intro-body, main > :not(.intro), .site-foot { transition: opacity 0.7s; }
 .intro-on { overflow: hidden; }
-.intro-up .intro-body { opacity: 0.25; }
 .intro-on .site-head, .intro-on .intro-body, .intro-on main > :not(.intro), .intro-on .site-foot { opacity: 0; transition: none; }
 
 .intro-body { display: grid; grid-template-columns: repeat(12, 1fr); gap: 28px var(--gap); }

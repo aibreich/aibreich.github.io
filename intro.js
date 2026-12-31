@@ -18,7 +18,7 @@
       try { sessionStorage.setItem('home-scroll', Math.round(scrollY)); } catch (e) { /* fine */ }
     });
     if (returning || location.hash.length < 2) {
-      root.classList.add(leftAt > 0 ? 'intro-up' : 'intro-on');
+      root.classList.add(...(leftAt > 0 ? ['intro-up', 'covered'] : ['intro-on']));
       if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     }
   }
@@ -176,7 +176,7 @@
             `A${L} ${L} 0 0 1 ${X(across.x)} ${Y(across.y)}A${L} ${L} 0 0 1 ${X(q1.x)} ${Y(q1.y)}` +
             swoopPath + written.replace(/^M\s*[-\d.]+[ ,]?[-\d.]+/, '');
         };
-        strokes.push({ path, original, letter, unit, route, along: r * (to - from),
+        strokes.push({ path, original, letter, unit, route, pageY: (y) => box.top + (y - view.y) * unit, along: r * (to - from),
           swoop, climbs, trail: Math.max(W * 0.5, down && H * 0.8) / unit });
       });
     });
@@ -221,12 +221,14 @@
 
     let started = 0;
     let done = false;
+    let covered = down > 0;
 
     const draw = (now) => {
       if (done) return;
       started = started || now;
       const t = (now - started) / scale;
       let flying = false;
+      let inView = false;
       strokes.forEach((s) => {
         if (s.landed) return;
         let head;
@@ -245,7 +247,9 @@
         const settle = p * p * (3 - 2 * p);
         const dash = s.trail + (s.letter - s.trail) * settle;
         const tail = Math.max(0, head - dash);
-        s.path.style.strokeDasharray = `0 ${tail} ${Math.max(0.01, head - tail)} ${s.total}`;
+        if (covered && !inView) inView = s.pageY(s.path.getPointAtLength(tail).y) > scrollY - 20;
+        s.path.style.strokeDasharray = `${Math.max(0.01, head - tail)} ${s.total * 2}`;
+        s.path.style.strokeDashoffset = -tail;
         s.path.style.strokeWidth = THIN + (THICK - THIN) * settle;
         if (p === 1) {
           land(s);
@@ -253,6 +257,11 @@
           flying = true;
         }
       });
+      // Once the last line has left the screen, there is nothing more to see from here.
+      if (covered && !inView) {
+        covered = false;
+        root.classList.remove('covered');
+      }
       if (flying) requestAnimationFrame(draw);
       else finish();
     };
@@ -276,7 +285,7 @@
       clearTimeout(timer);
       events.forEach((name) => removeEventListener(name, finish));
       strokes.forEach(land);
-      root.classList.remove('intro-on', 'intro-up');
+      root.classList.remove('intro-on', 'intro-up', 'covered');
       setTimeout(() => {
         mark.classList.remove('drawing');
         strokes.forEach((s) => s.path.classList.remove('landed'));
@@ -439,16 +448,25 @@
       ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((name) => addEventListener(name, () => { moved = true; }, { once: true, passive: true }));
       const goBack = () => { if (leftAt && !moved) scrollTo({ top: leftAt, behavior: 'instant' }); };
       goBack();
+      // Text can still change height while the page loads. Hold the visitor's place when it does.
+      if (leftAt) {
+        const watch = new ResizeObserver(() => { goBack(); requestAnimationFrame(goBack); });
+        watch.observe(document.body);
+        setTimeout(() => watch.disconnect(), 4000);
+      }
       // Give the typeface a moment to load so nothing shifts mid-animation.
       Promise.race([document.fonts.load('1rem "Schibsted Grotesk"').catch(() => {}), new Promise((ok) => setTimeout(ok, 400))]).then(() => {
-        goBack();
-        playName();
+        // Two frames, so the page has been laid out with it before the lines are planned.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          goBack();
+          playName();
+        }));
       });
     }
 
     const playAgain = () => {
       if (document.querySelector('.wordmark.drawing')) return;
-      root.classList.add(scrollY > 0 ? 'intro-up' : 'intro-on');
+      root.classList.add(...(scrollY > 0 ? ['intro-up', 'covered'] : ['intro-on']));
       playName();
     };
     const replay = document.querySelector('.replay');
