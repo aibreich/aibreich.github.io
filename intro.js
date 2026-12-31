@@ -6,19 +6,22 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
 
   // A link to a section (index.html#work) goes straight there. Refreshing or coming back always
-  // plays the intro from the top, wherever the page was scrolled to.
+  // plays the intro. If the page was scrolled down, the lines start there and lead up to the name.
   const onHome = root.dataset.page === 'home';
   const visit = performance.getEntriesByType('navigation')[0];
   const returning = !!visit && (visit.type === 'reload' || visit.type === 'back_forward');
-  if (onHome && (returning || location.hash.length < 2)) {
-    root.classList.add('intro-on');
-    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-  }
+  let leftAt = 0; // how far down the page was when the visitor left it
   if (onHome) {
-    // Leave without a saved scroll position, so the browser doesn't scroll past the name on return.
-    addEventListener('pagehide', () => { history.scrollRestoration = 'manual'; });
-    addEventListener('pageshow', () => { history.scrollRestoration = 'auto'; });
+    try { if (returning) leftAt = Number(sessionStorage.getItem('home-scroll')) || 0; } catch (e) { /* start at the top */ }
+    addEventListener('pagehide', () => {
+      try { sessionStorage.setItem('home-scroll', Math.round(scrollY)); } catch (e) { /* fine */ }
+    });
+    if (returning || location.hash.length < 2) {
+      root.classList.add(leftAt > 0 ? 'intro-up' : 'intro-on');
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    }
   }
+  const jump = (top) => scrollTo({ top, behavior: 'instant' });
 
   // Extend a stroke backwards with a large arc that meets its first point at the same angle.
   function runway(path, radius, degrees, side) {
@@ -70,10 +73,34 @@
     return `M${points[0]}C${points.slice(1).join(' ')}`;
   }
 
-  function planStrokes(mark) {
+  // For a visitor who is `down` pixels down the page, the lines first run up from below the screen:
+  // four up the left side and three up the right, then each stroke peels off to its own loop.
+  // `end` is where the loop starts and `dir` the direction there, both measured from the top of the page.
+  function climb(lane, end, dir, { W, H, down, bottom, gap }) {
+    const side = lane === 0 || lane === 2 || lane === 4 ? -1 : 1; // 1: left side
+    const place = (away) => (side > 0 ? away : W - away);
+    const inset = Math.max(14, W * 0.04) + (lane >> 1) * gap;
+    const start = down + H + 60;
+    const split = Math.min(bottom + H * 0.45, H);
+    const bends = Math.max(1, Math.round((start - split) / (H * 0.8)));
+    const step = (start - split) / bends;
+    const x = (n) => place(inset + (n % 2 ? W * 0.11 : 0)); // sways in and out on the way
+    let d = `M${x(bends)} ${start}`;
+    for (let n = bends; n > 0; n--) {
+      const y = split + step * n;
+      d += `C${x(n)} ${y - step * 0.5} ${x(n - 1)} ${y - step * 0.5} ${x(n - 1)} ${y - step}`;
+    }
+    const rise = split - end.y;
+    const reach = Math.max(W * 0.08, Math.abs(end.x - x(0)) * 0.55);
+    return `${d}C${x(0)} ${split - rise * 0.6} ${end.x - dir.x * reach} ${end.y - dir.y * reach} ${end.x} ${end.y}`;
+  }
+
+  function planStrokes(mark, down) {
     const W = root.clientWidth;
     const H = innerHeight;
-    const { top, bottom } = mark.getBoundingClientRect();
+    // Plan everything as seen from the top of the page, where the name ends up.
+    const place = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, width: b.width, top: b.top + scrollY, bottom: b.bottom + scrollY }; };
+    const { top, bottom } = place(mark);
     const radius = Math.max(W * 1.35, H * 0.7);
     const cx = W * 0.56;
     const cy = Math.max(top - H * 0.21, 24) + radius;
@@ -83,7 +110,7 @@
     const colors = [...new Set([...mark.querySelectorAll('.letters > path, .letters > circle')].map(colorOf))];
 
     mark.querySelectorAll('svg').forEach((svg) => {
-      const box = svg.getBoundingClientRect();
+      const box = place(svg);
       const view = svg.viewBox.baseVal;
       const unit = box.width / view.width;
       const X = (px) => ((px - box.left) / unit + view.x).toFixed(1);
@@ -126,20 +153,32 @@
         const c1 = { x: p1.x + Math.cos(to) * reach, y: p1.y + Math.sin(to) * reach };
         const c2 = { x: end.x - facing * (b.x - a.x) * reach, y: end.y - facing * (b.y - a.y) * reach };
         const [q0, q1, q2, q3] = [p0, p1, c1, c2].map(turn);
-        const swoop = `C${X(q2.x)} ${Y(q2.y)} ${X(q3.x)} ${Y(q3.y)} ${a.x} ${a.y}`;
-        path.setAttribute('d', `M${X(q1.x)} ${Y(q1.y)}${swoop}`);
+        const swoopPath = `C${X(q2.x)} ${Y(q2.y)} ${X(q3.x)} ${Y(q3.y)} ${a.x} ${a.y}`;
+        path.setAttribute('d', `M${X(q1.x)} ${Y(q1.y)}${swoopPath}`);
+        const swoop = path.getTotalLength();
+
+        // How the line gets to its loop: along the ribbon, or up from further down the page.
+        let approach = `M${X(q0.x)} ${Y(q0.y)}A${(r / unit).toFixed(1)} ${(r / unit).toFixed(1)} 0 0 1 ${X(q1.x)} ${Y(q1.y)}`;
+        let climbs = 0;
+        if (down) {
+          const dir = { x: facing * Math.cos(to), y: facing * Math.sin(to) };
+          let n = 0;
+          approach = climb(lane, q1, dir, { W, H, down, bottom, gap: Math.max(9, 34 * unit) })
+            .replace(/-?[\d.]+/g, (v) => ((n++ % 2 ? Y : X)(Number(v))));
+          path.setAttribute('d', approach);
+          climbs = path.getTotalLength();
+        }
 
         // The whole route, with one full circle on the side of the ribbon that faces the name.
         const route = (loop) => {
           const across = turn({ x: p1.x - Math.sin(to) * loop * 2, y: p1.y + Math.cos(to) * loop * 2 });
-          const R = (r / unit).toFixed(1);
           const L = (loop / unit).toFixed(1);
-          return `M${X(q0.x)} ${Y(q0.y)}A${R} ${R} 0 0 1 ${X(q1.x)} ${Y(q1.y)}` +
+          return approach +
             `A${L} ${L} 0 0 1 ${X(across.x)} ${Y(across.y)}A${L} ${L} 0 0 1 ${X(q1.x)} ${Y(q1.y)}` +
-            swoop + written.replace(/^M\s*[-\d.]+[ ,]?[-\d.]+/, '');
+            swoopPath + written.replace(/^M\s*[-\d.]+[ ,]?[-\d.]+/, '');
         };
         strokes.push({ path, original, letter, unit, route, along: r * (to - from),
-          swoop: path.getTotalLength(), trail: W * 0.5 / unit });
+          swoop, climbs, trail: Math.max(W * 0.5, down && H * 0.7) / unit });
       });
     });
 
@@ -159,18 +198,25 @@
       s.total = s.path.getTotalLength();
       s.ribbon = s.total - s.letter - s.swoop;
     });
-    const writeAt = Math.max(...strokes.map((s) => s.ribbon / s.fast + s.swoopMs));
+    const flyMs = Math.max(...strokes.map((s) => (s.ribbon - s.climbs) / s.fast + s.swoopMs));
+    const scale = Math.min(1, (down ? 2100 : 2600) / (flyMs + WRITE_MS));
+    // Climbing takes a little longer from further down, and every line reaches its loop together.
+    const climbMs = down && Math.min(Math.min(1800, 900 + down * 0.2) / scale, ...strokes.map((s) => s.climbs / s.fast));
+    const writeAt = flyMs + climbMs;
     strokes.forEach((s) => {
       s.leaves = writeAt - s.swoopMs;
       s.lands = writeAt + WRITE_MS;
     });
-    return { strokes, writeAt, scale: Math.min(1, 2600 / (writeAt + WRITE_MS)) };
+    return { strokes, writeAt, scale, climbMs };
   }
+
+  const easeInOut = (x) => x * x * (3 - 2 * x);
 
   function playName() {
     const mark = document.querySelector('.wordmark');
     if (!mark) return;
-    const { strokes, writeAt, scale } = planStrokes(mark);
+    const down = root.classList.contains('intro-up') ? Math.round(scrollY) : 0;
+    const { strokes, writeAt, scale, climbMs } = planStrokes(mark, down);
     mark.classList.add('drawing');
 
     let started = 0;
@@ -180,18 +226,23 @@
       if (done) return;
       started = started || now;
       const t = (now - started) / scale;
+      // The page follows the lines up, and stays with the name until it is written.
+      const left = climbMs ? Math.max(0, 1 - t / climbMs) : 0;
+      jump(down * easeInOut(left));
       let flying = false;
       strokes.forEach((s) => {
         if (s.landed) return;
         let head;
-        if (t < s.leaves) {
+        if (left) {
+          head = Math.max(0, s.climbs - s.fast * climbMs * left - (s.climbs - s.fast * climbMs) * easeInOut(left));
+        } else if (t < s.leaves) {
           head = Math.max(0, s.ribbon - s.fast * (s.leaves - t));
         } else if (t < writeAt) {
           const u = t - s.leaves;
           head = s.ribbon + s.fast * u + (s.slow - s.fast) * u * u / (2 * s.swoopMs);
         } else {
-          const left = 1 - Math.min(1, (t - writeAt) / WRITE_MS);
-          head = s.total - s.letter * left * left;
+          const rest = 1 - Math.min(1, (t - writeAt) / WRITE_MS);
+          head = s.total - s.letter * rest * rest;
         }
         const p = Math.min(1, Math.max(0, (t - s.leaves) / (s.lands - s.leaves)));
         const settle = p * p * (3 - 2 * p);
@@ -227,13 +278,13 @@
       clearTimeout(timer);
       events.forEach((name) => removeEventListener(name, finish));
       strokes.forEach(land);
-      root.classList.remove('intro-on');
+      root.classList.remove('intro-on', 'intro-up');
       setTimeout(() => {
         mark.classList.remove('drawing');
         strokes.forEach((s) => s.path.classList.remove('landed'));
       }, 700);
     };
-    const timer = setTimeout(finish, 3500); // in case the tab is in the background
+    const timer = setTimeout(finish, 3500 + climbMs); // in case the tab is in the background
     events.forEach((name) => addEventListener(name, finish, { passive: true }));
     requestAnimationFrame(draw);
   }
@@ -380,22 +431,36 @@
     });
   }
 
+  // Browsers restore the old scroll position at some point while the page loads, even after the
+  // intro has moved on. Until then, or until the visitor takes over, put the page back.
+  function keepPlace() {
+    let settled = false;
+    const release = () => { settled = true; };
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((name) => addEventListener(name, release, { once: true, passive: true }));
+    if (document.readyState === 'complete') release();
+    else addEventListener('load', () => setTimeout(release, 300));
+    const hold = () => {
+      if (settled) return;
+      if (root.classList.contains('intro-up') && !document.querySelector('.wordmark.drawing')) jump(leftAt);
+      else if (!root.classList.contains('intro-up')) jump(0);
+      requestAnimationFrame(hold);
+    };
+    hold();
+  }
+
   addEventListener('DOMContentLoaded', () => {
     const words = document.querySelector('.words');
     if (words) paintName(words);
 
-    if (root.classList.contains('intro-on')) {
+    if (root.classList.contains('intro-on') || root.classList.contains('intro-up')) {
       // Give the typeface a moment to load so nothing shifts mid-animation.
-      Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(() => {
-        if (returning) scrollTo({ top: 0, behavior: 'instant' });
-        playName();
-      });
+      Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 400))]).then(playName);
+      if (returning) keepPlace();
     }
 
     const playAgain = () => {
       if (document.querySelector('.wordmark.drawing')) return;
-      scrollTo({ top: 0, behavior: 'instant' });
-      root.classList.add('intro-on');
+      root.classList.add(scrollY > 0 ? 'intro-up' : 'intro-on');
       playName();
     };
     const replay = document.querySelector('.replay');
